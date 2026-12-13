@@ -56,6 +56,38 @@
     border:1px solid rgba(232,225,209,.22);color:#8a8376;width:24px;height:24px;
     border-radius:50%;font-size:13px;line-height:1;vertical-align:middle;transition:.2s}
   #btnReset:hover{color:var(--brass);border-color:var(--brass)}
+  #btnCabinet{pointer-events:auto;cursor:pointer;margin-left:10px;background:transparent;
+    border:1px solid rgba(232,225,209,.22);color:#8a8376;width:24px;height:24px;
+    border-radius:50%;font-size:11px;line-height:1;vertical-align:middle;transition:.2s}
+  #btnCabinet:hover{color:var(--brass);border-color:var(--brass)}
+
+  /* ── specimen cabinet ── */
+  #cabinet{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;
+    background:rgba(5,6,7,.86);backdrop-filter:blur(10px)}
+  #cabinet.show{display:flex}
+  .cab{width:min(92vw,860px);max-height:88vh;display:flex;flex-direction:column;
+    background:linear-gradient(180deg,#15161a,#0d0e10);border:1px solid rgba(200,162,74,.28)}
+  .cabHead{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line)}
+  .cabHead b{font-family:"Songti SC",serif;font-size:18px;letter-spacing:.2em;font-weight:500}
+  .cabHead span{font-size:10px;letter-spacing:.2em;color:var(--dim)}
+  .cabHead button{margin-left:auto;pointer-events:auto;cursor:pointer;background:none;border:none;
+    color:var(--dim);font-size:22px;line-height:1;padding:0 4px}
+  .cabHead button:hover{color:var(--paper)}
+  #cabGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;
+    padding:16px 20px 20px;overflow-y:auto}
+  .cabItem{border:1px solid var(--line);background:#0b0c0e;position:relative;overflow:hidden}
+  .cabItem img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;opacity:.92}
+  .cabItem .g{position:absolute;top:6px;right:8px;font-family:"Songti SC",serif;font-size:19px;
+    color:var(--brass);text-shadow:0 1px 6px #000}
+  .cabItem .m{padding:7px 9px;font-size:10px;letter-spacing:.1em;color:#9a9384;
+    display:flex;justify-content:space-between}
+  #cabEmpty{padding:40px 20px 48px;text-align:center;font-size:12px;color:#7d766a;line-height:2}
+  @media (max-width:760px){
+    .cab{width:96vw;max-height:80vh}
+    #cabGrid{grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px;padding:12px}
+    .cabItem .g{font-size:16px}
+    #btnCabinet,#btnReset{width:26px;height:26px}
+  }
 
   /* ---------- left panel ---------- */
   #panel{position:absolute;left:28px;top:120px;width:296px;padding:20px 20px 18px;
@@ -210,7 +242,8 @@
   <div id="top">
     <div class="brand"><b>标本室</b><span>THE SPECIMEN ROOM</span><i class="ver">v9</i></div>
     <div class="species"><b>金凤蝶</b><i>Papilio machaon</i> · 鳞翅目 凤蝶科 · 体长 32mm
-      <span class="ver">v19</span>
+      <span class="ver">v20</span>
+      <button id="btnCabinet" title="标本柜">柜</button>
       <button id="btnReset" title="重新开始">↺</button>
     </div>
   </div>
@@ -239,6 +272,17 @@
       <button class="btn ghost" id="btnAgain">再做一只</button>
       <button class="btn" id="btnClose">收进标本柜</button>
     </div>
+  </div>
+</div>
+
+<div id="cabinet">
+  <div class="cab">
+    <div class="cabHead">
+      <b>标本柜</b><span id="cabCount">0 号标本</span>
+      <button id="cabClose" title="关闭">×</button>
+    </div>
+    <div id="cabGrid"></div>
+    <div id="cabEmpty">还没有标本。<br>完整做完一只，它就会自动收进这里。</div>
   </div>
 </div>
 
@@ -1018,7 +1062,7 @@ const IS_TOUCH = (window.matchMedia && window.matchMedia('(pointer: coarse)').ma
 const HIT = IS_TOUCH ? 1.65 : 1;   // finger-sized targets
 let renderer;
 try {
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
 } catch (err) {
   const b = document.getElementById('boot');
   if (b) {
@@ -2165,6 +2209,7 @@ stages.push({
   },
   finish() {
     sfx.chime();
+    G.shot = captureShot();          // hero shot, before it goes into the box
     tweenObj(assembly.position, new THREE.Vector3(0, 4.4, 18), 1.1, 0.15);
     tweenObj(assembly.scale, new THREE.Vector3(0.001, 0.001, 0.001), 1.1, 0.15);
     setActs([]);
@@ -2290,6 +2335,47 @@ function computeScore() {
   return { rows: [['规范性', standard], ['完整性', integrity], ['对称姿态', pose], ['洁净度', clean], ['档案', archive]], total, grade };
 }
 
+/* ── specimen cabinet: every finished specimen is kept with a snapshot ── */
+const COL_KEY = 'specimen-room:collection:v1';
+
+function captureShot(w = 360) {
+  try {
+    renderer.render(scene, camera);
+    const src = renderer.domElement;
+    const h = Math.max(1, Math.round(w * src.height / src.width));
+    const cv = document.createElement('canvas');
+    cv.width = w; cv.height = h;
+    cv.getContext('2d').drawImage(src, 0, 0, w, h);
+    return cv.toDataURL('image/jpeg', 0.72);
+  } catch (e) { return ''; }
+}
+function loadCabinet() {
+  try { return JSON.parse(localStorage.getItem(COL_KEY) || '[]'); } catch (e) { return []; }
+}
+function addToCabinet(grade, total) {
+  try {
+    const list = loadCabinet();
+    list.unshift({ g: grade, t: Math.round(total), ts: Date.now(), img: G.shot || '' });
+    localStorage.setItem(COL_KEY, JSON.stringify(list.slice(0, 24)));
+  } catch (e) { /* storage full or blocked */ }
+}
+function renderCabinet() {
+  const list = loadCabinet();
+  $('cabCount').textContent = list.length ? `${list.length} 号标本` : '0 号标本';
+  $('cabEmpty').style.display = list.length ? 'none' : 'block';
+  $('cabGrid').innerHTML = list.map((it) => {
+    const d = new Date(it.ts);
+    const ds = `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
+    return `<div class="cabItem">
+      ${it.img ? `<img src="${it.img}" alt="">` : ''}
+      <span class="g">${it.g}</span>
+      <div class="m"><span>金凤蝶</span><span>${ds}</span></div>
+    </div>`;
+  }).join('');
+}
+function openCabinet() { renderCabinet(); $('cabinet').classList.add('show'); }
+function closeCabinet() { $('cabinet').classList.remove('show'); }
+
 function showCard() {
   const { rows, total, grade } = computeScore();
   const titles = { S: '馆藏级', A: '展柜级', B: '教学级', C: '练习级', D: '残次' };
@@ -2301,6 +2387,7 @@ function showCard() {
     <span class="n">${v.toFixed(0)}</span></div>`).join('');
   const notes = G.mistakes.length ? G.mistakes.slice(0, 5) : ['没有明显失误。针位、对称、标签都合规。'];
   $('cardNotes').innerHTML = notes.map((n) => `<li>${n}</li>`).join('');
+  addToCabinet(grade, total);
   $('card').classList.add('show');
   if (grade === 'S' || grade === 'A') sfx.chime(); else sfx.good();
 }
@@ -2308,7 +2395,10 @@ $('btnAgain').onclick = () => { clearProgress(); location.reload(); };
 $('btnReset').onclick = () => {
   if (confirm('重新开始？当前进度会清空。')) { clearProgress(); location.reload(); }
 };
-$('btnClose').onclick = () => $('card').classList.remove('show');
+$('btnClose').onclick = () => { $('card').classList.remove('show'); openCabinet(); };
+$('btnCabinet').onclick = () => { unlock(); sfx.ui(); openCabinet(); };
+$('cabClose').onclick = closeCabinet;
+$('cabinet').addEventListener('click', (e) => { if (e.target.id === 'cabinet') closeCabinet(); });
 
 /* ═══════════════════════════════════════════════════════════
    11. input  (mouse + touch + pinch)
@@ -2730,6 +2820,10 @@ if (QS.has('auto')) {
     press('放入标本盒');
     await wait(2200);
     log('card', document.getElementById('card').classList.contains('show'));
+    await wait(300);
+    document.getElementById('btnClose').click();
+    await wait(400);
+    tr.push(`CAB{items=${document.getElementById('cabGrid').children.length} shown=${document.getElementById('cabinet').classList.contains('show')}}`);
 
     box.textContent = 'AUTO ' + tr.join(' ') + '\nS' + G.stage + '\nERR ' + errText();
     } catch (err) {
