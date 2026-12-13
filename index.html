@@ -245,7 +245,7 @@
   <div id="top">
     <div class="brand"><b>标本室</b><span>THE SPECIMEN ROOM</span><i class="ver">v9</i></div>
     <div class="species"><b>金凤蝶</b><span class="desc"><i>Papilio machaon</i> · 鳞翅目 凤蝶科 · 体长 32mm</span>
-      <span class="ver">v21</span>
+      <span class="ver">v22</span>
       <button id="btnCabinet" title="标本柜">柜</button>
       <button id="btnReset" title="重新开始">↺</button>
     </div>
@@ -2378,7 +2378,13 @@ function renderCabinet() {
   }).join('');
 }
 function openCabinet() { renderCabinet(); $('cabinet').classList.add('show'); }
-function closeCabinet() { $('cabinet').classList.remove('show'); }
+function closeCabinet() {
+  $('cabinet').classList.remove('show');
+  /* finished specimen + closed cabinet: leave an obvious way to start the next one */
+  if (G.finished) {
+    setActs([{ label: '做下一只', onClick: () => { clearProgress(); location.reload(); } }]);
+  }
+}
 
 function showCard() {
   const { rows, total, grade } = computeScore();
@@ -2392,12 +2398,15 @@ function showCard() {
   const notes = G.mistakes.length ? G.mistakes.slice(0, 5) : ['没有明显失误。针位、对称、标签都合规。'];
   $('cardNotes').innerHTML = notes.map((n) => `<li>${n}</li>`).join('');
   addToCabinet(grade, total);
+  G.finished = true;
   $('card').classList.add('show');
   if (grade === 'S' || grade === 'A') sfx.chime(); else sfx.good();
 }
 $('btnAgain').onclick = () => { clearProgress(); location.reload(); };
 $('btnReset').onclick = () => {
-  if (confirm('重新开始？当前进度会清空。')) { clearProgress(); location.reload(); }
+  if (confirm('重新开始做一只新的？\n\n只会清空这一只的进度，标本柜里的藏品不会丢。')) {
+    clearProgress(); location.reload();
+  }
 };
 $('btnClose').onclick = () => { $('card').classList.remove('show'); openCabinet(); };
 $('btnCabinet').onclick = () => { unlock(); sfx.ui(); openCabinet(); };
