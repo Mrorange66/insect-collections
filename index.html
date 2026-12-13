@@ -61,6 +61,24 @@
     border-radius:50%;font-size:11px;line-height:1;vertical-align:middle;transition:.2s}
   #btnCabinet:hover{color:var(--brass);border-color:var(--brass)}
 
+  /* ── species picker ── */
+  #pick{position:fixed;inset:0;z-index:45;display:none;align-items:center;justify-content:center;
+    background:rgba(6,7,8,.92);backdrop-filter:blur(14px)}
+  #pick.show{display:flex}
+  .pickBox{width:min(92vw,620px);text-align:center}
+  .pickKicker{font-size:9px;letter-spacing:.44em;color:var(--brass-dim);margin-bottom:14px}
+  .pickBox h3{font-family:"Songti SC","STSong",serif;font-size:30px;font-weight:500;
+    letter-spacing:.2em;margin:0 0 30px}
+  .pickRow{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .pickCard{pointer-events:auto;cursor:pointer;background:linear-gradient(180deg,#16181c,#0d0e10);
+    border:1px solid var(--line);padding:26px 14px 22px;color:var(--paper);
+    font-family:inherit;transition:.2s;display:flex;flex-direction:column;gap:6px;align-items:center}
+  .pickCard:hover{border-color:var(--brass);background:rgba(200,162,74,.08)}
+  .pickCard b{font-family:"Songti SC",serif;font-size:21px;letter-spacing:.16em;font-weight:500}
+  .pickCard i{font-family:Georgia,serif;font-style:italic;font-size:11px;color:var(--dim)}
+  .pickCard em{font-style:normal;font-size:9.5px;letter-spacing:.14em;color:var(--brass-dim);margin-top:6px}
+  .pickFoot{margin-top:26px;font-size:10px;letter-spacing:.24em;color:#5f594e}
+
   /* ── specimen cabinet ── */
   #cabinet{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;
     background:rgba(5,6,7,.86);backdrop-filter:blur(10px)}
@@ -245,7 +263,7 @@
   <div id="top">
     <div class="brand"><b>标本室</b><span>THE SPECIMEN ROOM</span><i class="ver">v9</i></div>
     <div class="species"><b>金凤蝶</b><span class="desc"><i>Papilio machaon</i> · 鳞翅目 凤蝶科 · 体长 32mm</span>
-      <span class="ver">v22</span>
+      <span class="ver">v23</span>
       <button id="btnCabinet" title="标本柜">柜</button>
       <button id="btnReset" title="重新开始">↺</button>
     </div>
@@ -275,6 +293,22 @@
       <button class="btn ghost" id="btnAgain">再做一只</button>
       <button class="btn" id="btnClose">收进标本柜</button>
     </div>
+  </div>
+</div>
+
+<div id="pick">
+  <div class="pickBox">
+    <div class="pickKicker">SPECIMEN</div>
+    <h3>今天做哪一只？</h3>
+    <div class="pickRow">
+      <button class="pickCard" data-sp="machaon">
+        <b>金凤蝶</b><i>Papilio machaon</i><em>32mm · 凤蝶科</em>
+      </button>
+      <button class="pickCard" data-sp="morpho">
+        <b>大蓝闪蝶</b><i>Morpho menelaus</i><em>40mm · 蛱蝶科</em>
+      </button>
+    </div>
+    <div class="pickFoot">做过的都会收进标本柜</div>
   </div>
 </div>
 
@@ -393,29 +427,66 @@ function textPlane(text, opts = {}) {
 /* ────────────────────────────────────────────────────────────
    the butterfly  (local origin = thorax centre, +z = head)
    ──────────────────────────────────────────────────────────── */
-const WING_PATHS = {
-  fore: [
-    ['M', 0.06, -0.26],
-    ['C', 1.30, -0.74, 2.62, -0.82, 3.46, -0.62],
-    ['C', 3.84, -0.54, 3.88, -0.20, 3.60, -0.02],
-    ['C', 3.00, 0.32, 1.70, 0.72, 0.22, 0.96],
-    ['C', 0.02, 0.62, 0.00, 0.12, 0.06, -0.26],
-  ],
-  hind: [
-    ['M', 0.04, -0.08],
-    ['C', 1.02, -0.46, 2.02, -0.36, 2.60, 0.10],
-    ['C', 3.08, 0.46, 3.14, 0.96, 2.80, 1.28],
-    ['C', 2.66, 1.68, 2.40, 1.98, 2.12, 2.16],
-    ['C', 1.98, 1.88, 1.92, 1.60, 1.84, 1.46],
-    ['C', 1.22, 1.36, 0.56, 1.14, 0.10, 0.92],
-    ['C', -0.04, 0.56, -0.02, 0.20, 0.04, -0.08],
-  ],
+const SPECIES = {
+  machaon: {
+    name: '金凤蝶', latin: 'Papilio machaon', size: '32mm', family: '凤蝶科',
+    paint: 'papilio',
+    bodyColor: 0x241d12, bodyScale: 1,
+    mat: { roughness: 0.46, metalness: 0.12, envMapIntensity: 1.15 },
+    paths: {
+      fore: [
+        ['M', 0.06, -0.26],
+        ['C', 1.30, -0.74, 2.62, -0.82, 3.46, -0.62],
+        ['C', 3.84, -0.54, 3.88, -0.20, 3.60, -0.02],
+        ['C', 3.00, 0.32, 1.70, 0.72, 0.22, 0.96],
+        ['C', 0.02, 0.62, 0.00, 0.12, 0.06, -0.26],
+      ],
+      hind: [
+        ['M', 0.04, -0.08],
+        ['C', 1.02, -0.46, 2.02, -0.36, 2.60, 0.10],
+        ['C', 3.08, 0.46, 3.14, 0.96, 2.80, 1.28],
+        ['C', 2.66, 1.68, 2.40, 1.98, 2.12, 2.16],
+        ['C', 1.98, 1.88, 1.92, 1.60, 1.84, 1.46],
+        ['C', 1.22, 1.36, 0.56, 1.14, 0.10, 0.92],
+        ['C', -0.04, 0.56, -0.02, 0.20, 0.04, -0.08],
+      ],
+    },
+  },
+
+  /* 大蓝闪蝶 — broad wings, iridescent blue, thick black margins */
+  morpho: {
+    name: '大蓝闪蝶', latin: 'Morpho menelaus', size: '40mm', family: '蛱蝶科',
+    paint: 'morpho',
+    bodyColor: 0x17140f, bodyScale: 1.1,
+    mat: {
+      roughness: 0.28, metalness: 0.5, envMapIntensity: 1.9,
+      emissive: 0x0a2f6b, emissiveIntensity: 0.55,
+    },
+    paths: {
+      fore: [
+        ['M', 0.06, -0.20],
+        ['C', 1.15, -0.80, 2.85, -1.00, 4.02, -0.80],
+        ['C', 4.40, -0.72, 4.50, -0.46, 4.30, -0.27],
+        ['C', 3.70, 0.16, 2.32, 0.60, 0.86, 0.86],
+        ['C', 0.30, 0.94, 0.02, 0.60, 0.00, 0.26],
+        ['C', 0.00, 0.06, 0.03, -0.08, 0.06, -0.20],
+      ],
+      hind: [
+        ['M', 0.03, -0.10],
+        ['C', 1.05, -0.46, 2.30, -0.34, 3.00, 0.08],
+        ['C', 3.54, 0.44, 3.74, 0.98, 3.56, 1.42],
+        ['C', 3.40, 1.80, 3.06, 2.00, 2.72, 1.96],
+        ['C', 2.28, 1.90, 1.55, 1.54, 0.94, 1.16],
+        ['C', 0.40, 0.84, 0.02, 0.44, 0.03, -0.10],
+      ],
+    },
+  },
 };
 
 /** explicit bezier outline; `sign` = -1 mirrors it for the left side */
-function wingShape(kind, sign = 1) {
+function wingShape(spec, kind, sign = 1) {
   const s = new THREE.Shape();
-  for (const c of WING_PATHS[kind]) {
+  for (const c of spec.paths[kind]) {
     if (c[0] === 'M') s.moveTo(c[1] * sign, c[2]);
     else s.bezierCurveTo(c[1] * sign, c[2], c[3] * sign, c[4], c[5] * sign, c[6]);
   }
@@ -465,7 +536,76 @@ function wingGeometry(shape, segs = 30) {  const g = new THREE.ShapeGeometry(sha
   return { geo: g, bb };
 }
 
-function wingTexture(kind, bb, pts) {
+/** 大蓝闪蝶 — structural blue: saturated gradient, black base and thick margins */
+function paintMorpho(ctx, path, S, X, Y, kind) {
+  const hx = X(0), hy = Y(0);
+
+  ctx.save();
+  const g = ctx.createLinearGradient(hx, hy, hx + S * 0.95, hy - S * 0.15);
+  g.addColorStop(0, '#0a1c66');
+  g.addColorStop(0.35, '#1a55cf');
+  g.addColorStop(0.7, '#2ea6ee');
+  g.addColorStop(1, '#63dcff');
+  ctx.fillStyle = g;
+  ctx.fill(path);
+  ctx.clip(path);
+
+  const rg = ctx.createRadialGradient(hx, hy, S * 0.12, hx, hy, S * 0.95);
+  rg.addColorStop(0, 'rgba(5,9,36,.65)');
+  rg.addColorStop(0.55, 'rgba(10,30,110,.12)');
+  rg.addColorStop(0.84, 'rgba(130,225,255,.30)');
+  rg.addColorStop(1, 'rgba(170,240,255,.08)');
+  ctx.fillStyle = rg; ctx.fillRect(0, 0, S, S);
+
+  const bg = ctx.createRadialGradient(hx, hy, 2, hx, hy, S * 0.40);
+  bg.addColorStop(0, 'rgba(3,4,7,.96)');
+  bg.addColorStop(0.6, 'rgba(3,4,7,.5)');
+  bg.addColorStop(1, 'rgba(3,4,7,0)');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, S, S);
+
+  ctx.strokeStyle = 'rgba(4,6,14,.7)';
+  ctx.lineCap = 'round';
+  const vn = kind === 'fore' ? 8 : 7;
+  for (let i = 0; i < vn; i++) {
+    const t = i / (vn - 1);
+    const ang = -0.8 + t * 1.65;
+    const len = S * 1.15;
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(hx, hy);
+    ctx.quadraticCurveTo(
+      hx + Math.cos(ang - 0.14) * len * 0.5, hy + Math.sin(ang - 0.14) * len * 0.5,
+      hx + Math.cos(ang) * len, hy + Math.sin(ang) * len
+    );
+    ctx.stroke();
+  }
+
+  // iridescent sheen streaks
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 5; i++) {
+    const y0 = hy - 90 + i * 48;
+    const gg = ctx.createLinearGradient(hx, y0, hx + S * 0.85, y0 - 46);
+    gg.addColorStop(0, 'rgba(120,220,255,0)');
+    gg.addColorStop(0.5, 'rgba(170,240,255,.11)');
+    gg.addColorStop(1, 'rgba(120,220,255,0)');
+    ctx.fillStyle = gg;
+    ctx.fillRect(0, y0, S, 26);
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.restore();
+
+  // thick black margin hugging the outline
+  ctx.save();
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = '#06060a';
+  ctx.lineWidth = S * 0.075;
+  ctx.stroke(path);
+  ctx.lineWidth = S * 0.028;
+  ctx.stroke(path);
+  ctx.restore();
+}
+
+function wingTexture(spec, kind, bb, pts) {
   const S = 512;
   const W = bb.max.x - bb.min.x, H = bb.max.z - bb.min.z;
   const X = (x) => (x - bb.min.x) / W * S;
@@ -480,6 +620,8 @@ function wingTexture(kind, bb, pts) {
       i === 0 ? path.moveTo(x, y) : path.lineTo(x, y);
     }
     path.closePath();
+
+    if (spec.paint === 'morpho') { paintMorpho(ctx, path, S, X, Y, kind); return; }
 
     ctx.save();
     ctx.fillStyle = '#100c08'; ctx.fill(path);
@@ -558,9 +700,12 @@ function wingTexture(kind, bb, pts) {
   return tex;
 }
 
-function createButterfly() {
+function createButterfly(speciesKey = 'machaon') {
+  const spec = SPECIES[speciesKey] || SPECIES.machaon;
   const root = new THREE.Group();
-  const bodyMat = new THREE.MeshStandardMaterial({ color: 0x241d12, roughness: 0.82, metalness: 0.08 });
+  root.userData.species = speciesKey;
+  root.userData.spec = spec;
+  const bodyMat = new THREE.MeshStandardMaterial({ color: spec.bodyColor || 0x241d12, roughness: 0.82, metalness: 0.08 });
   const hairMat = new THREE.MeshStandardMaterial({ color: 0x6a5423, roughness: 0.95, metalness: 0 });
 
   /* thorax */
@@ -649,15 +794,13 @@ function createButterfly() {
   ];
   const wings = {};
   for (const d of wingDefs) {
-    const shape = wingShape(d.kind, d.side);
+    const shape = wingShape(spec, d.kind, d.side);
     const { geo, bb } = wingGeometry(shape);
     const pts = shape.getPoints(54);
     const mat = new THREE.MeshStandardMaterial({
-      map: wingTexture(d.kind, bb, pts),
+      map: wingTexture(spec, d.kind, bb, pts),
       side: THREE.DoubleSide,
-      roughness: 0.46,
-      metalness: 0.12,
-      envMapIntensity: 1.15,
+      ...spec.mat,
     });
     const mesh = new THREE.Mesh(geo, mat);
     mesh.castShadow = true;
@@ -1172,7 +1315,14 @@ box.position.set(0, 0, 13.2);
 box.visible = false;
 scene.add(box);
 
-const bf = createButterfly();
+const bf = createButterfly(QS.get('sp') === 'morpho' ? 'morpho' : 'machaon');
+const SPEC = bf.root.userData.spec;
+{
+  const t = document.querySelector('.species b');
+  const d = document.querySelector('.species .desc');
+  if (t) t.textContent = SPEC.name;
+  if (d) d.innerHTML = `<i>${SPEC.latin}</i> · 鳞翅目 ${SPEC.family} · 体长 ${SPEC.size}`;
+}
 bf.root.position.set(-8.8, 0.55, 13.0);
 bf.root.rotation.y = 0.5;
 scene.add(bf.root);
@@ -2359,7 +2509,7 @@ function loadCabinet() {
 function addToCabinet(grade, total) {
   try {
     const list = loadCabinet();
-    list.unshift({ g: grade, t: Math.round(total), ts: Date.now(), img: G.shot || '' });
+    list.unshift({ g: grade, t: Math.round(total), ts: Date.now(), img: G.shot || '', n: SPEC.name });
     localStorage.setItem(COL_KEY, JSON.stringify(list.slice(0, 24)));
   } catch (e) { /* storage full or blocked */ }
 }
@@ -2373,7 +2523,7 @@ function renderCabinet() {
     return `<div class="cabItem">
       ${it.img ? `<img src="${it.img}" alt="">` : ''}
       <span class="g">${it.g}</span>
-      <div class="m"><span>金凤蝶</span><span>${ds}</span></div>
+      <div class="m"><span>${it.n || '金凤蝶'}</span><span>${ds}</span></div>
     </div>`;
   }).join('');
 }
@@ -2548,6 +2698,20 @@ const savedState = readSave();
 buildTools();
 go(0);
 loop();
+
+/* first visit (no ?sp=, nothing saved): ask which specimen to make */
+if (!QS.has('sp') && !savedState) {
+  const pk = document.getElementById('pick');
+  if (pk) {
+    pk.classList.add('show');
+    pk.addEventListener('click', (e) => {
+      const b = e.target.closest && e.target.closest('.pickCard');
+      if (!b) return;
+      unlock(); sfx.ui();
+      location.search = '?sp=' + b.dataset.sp;
+    });
+  }
+}
 
 if (savedState) {
   setTimeout(() => {
