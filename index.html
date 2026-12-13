@@ -210,7 +210,7 @@
   <div id="top">
     <div class="brand"><b>标本室</b><span>THE SPECIMEN ROOM</span><i class="ver">v9</i></div>
     <div class="species"><b>金凤蝶</b><i>Papilio machaon</i> · 鳞翅目 凤蝶科 · 体长 32mm
-      <span class="ver">v15</span>
+      <span class="ver">v16</span>
       <button id="btnReset" title="重新开始">↺</button>
     </div>
   </div>
@@ -1678,15 +1678,18 @@ stages.push({
         ? new THREE.Vector3(w.userData.side * 3.25, 0, 0.18)
         : new THREE.Vector3(w.userData.side * 2.55, 0, 1.0);
       const h = new THREE.Group();
-      const halo = new THREE.Mesh(
-        new THREE.SphereGeometry(0.26 * HIT * 1.8, 10, 8),
-        new THREE.MeshBasicMaterial({ color: 0x140d04, transparent: true, opacity: 0.5, depthWrite: false, toneMapped: false })
-      );
+      /* a small bright dot with a thin ring — no dark halo, it used to read as a
+         black blob sitting on top of the wing */
       const dot = new THREE.Mesh(
-        new THREE.SphereGeometry(0.26 * HIT, 12, 10),
-        new THREE.MeshBasicMaterial({ color: 0xfff6dd, transparent: true, opacity: 0.96, toneMapped: false })
+        new THREE.SphereGeometry(0.15 * HIT, 12, 10),
+        new THREE.MeshBasicMaterial({ color: 0xfff6dd, transparent: true, opacity: 0.95, depthWrite: false, toneMapped: false })
       );
-      h.add(halo, dot);
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(0.24 * HIT, 0.022 * HIT, 6, 24),
+        new THREE.MeshBasicMaterial({ color: 0xc8a24a, transparent: true, opacity: 0.85, depthWrite: false, toneMapped: false })
+      );
+      ring.rotation.x = -Math.PI / 2;
+      h.add(dot, ring);
       h.position.copy(local);
       h.userData.wingKey = k;
       w.add(h);
@@ -2409,18 +2412,9 @@ function loop() {
   updateTweens(dt);
   if (cur && cur.update) cur.update(dt);
 
-  /* cursor tool */
-  const showTool = hoverPoint && drag == null && G.stage >= 1 && G.stage <= 7 && !IS_TOUCH;
-  toolRig.visible = !!showTool;
-  if (showTool) {
-    toolRig.position.copy(hoverPoint);
-    toolRig.position.addScaledVector(camera.getWorldDirection(new THREE.Vector3()), -0.04);
-    toolRig.quaternion.copy(camera.quaternion);
-    const sc = cam.dist * 0.021;
-    toolRig.scale.setScalar(sc);
-    toolMesh.tweezers.visible = G.tool === 'tweezers';
-    toolMesh.probe.visible = G.tool !== 'tweezers';
-  }
+  /* no 3D cursor tool: on a phone it just covered the wing the player was
+     working on. The selected tool still shows in the bar at the bottom. */
+  toolRig.visible = false;
   renderer.render(scene, camera);
   window.__booted = true;
 }
