@@ -263,7 +263,7 @@
   <div id="top">
     <div class="brand"><b>标本室</b><span>THE SPECIMEN ROOM</span><i class="ver">v9</i></div>
     <div class="species"><b>金凤蝶</b><span class="desc"><i>Papilio machaon</i> · 鳞翅目 凤蝶科 · 体长 32mm</span>
-      <span class="ver">v24</span>
+      <span class="ver">v25</span>
       <button id="btnCabinet" title="标本柜">柜</button>
       <button id="btnReset" title="重新开始">↺</button>
     </div>
@@ -1217,6 +1217,7 @@ const FASTTEST = QS.has('auto');
 const RELAX_SEC = FASTTEST ? 1.0 : 4.2;
 const DRY_SEC = FASTTEST ? 0.8 : 2.2;
 const LITE = QS.has('lite');
+const PX3D = QS.has('px3d');   // render at 1/4 resolution, upscale with nearest → 3D kept, pixels gained
 const IS_TOUCH = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || 'ontouchstart' in window;
 const HIT = IS_TOUCH ? 1.65 : 1;   // finger-sized targets
 let renderer;
@@ -1233,7 +1234,11 @@ try {
   }
   throw err;
 }
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, IS_TOUCH ? 1.75 : 2));
+renderer.setPixelRatio(PX3D ? 0.26 : Math.min(window.devicePixelRatio || 1, IS_TOUCH ? 1.75 : 2));
+if (PX3D) {
+  canvas.style.imageRendering = 'pixelated';
+  renderer.shadowMap.enabled = false;   // crisp shapes read better at this size
+}
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = !LITE;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -2720,8 +2725,13 @@ if (!QS.has('sp') && !savedState) {
     pk.addEventListener('click', (e) => {
       const b = e.target.closest && e.target.closest('.pickCard');
       if (!b) return;
+      e.preventDefault();
+      e.stopPropagation();
       unlock(); sfx.ui();
-      location.search = '?sp=' + b.dataset.sp;
+      /* picking a species always starts a brand-new specimen: drop any leftover
+         stage hash so the app cannot restore the previous (finished) run */
+      clearProgress();
+      location.href = location.pathname + '?sp=' + b.dataset.sp;
     });
   }
 }
