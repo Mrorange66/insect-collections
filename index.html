@@ -154,7 +154,7 @@
     .species i{font-size:9px}
 
     #panel{left:8px;right:8px;top:48px;width:auto;padding:12px 14px 12px;
-      max-height:25vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+      max-height:27vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
     .kicker{font-size:8.5px;letter-spacing:.26em;margin-bottom:7px}
     #stepTitle{font-size:17px;margin-bottom:6px;letter-spacing:.06em}
     #stepDesc{font-size:11.5px;line-height:1.75}
@@ -210,7 +210,7 @@
   <div id="top">
     <div class="brand"><b>标本室</b><span>THE SPECIMEN ROOM</span><i class="ver">v9</i></div>
     <div class="species"><b>金凤蝶</b><i>Papilio machaon</i> · 鳞翅目 凤蝶科 · 体长 32mm
-      <span class="ver">v16</span>
+      <span class="ver">v17</span>
       <button id="btnReset" title="重新开始">↺</button>
     </div>
   </div>
@@ -219,8 +219,8 @@
     <div class="kicker" id="stepKicker">STEP 01</div>
     <h2 id="stepTitle">—</h2>
     <p id="stepDesc">—</p>
-    <div id="hint">—</div>
     <div id="meters"></div>
+    <div id="hint">—</div>
   </div>
 
   <div id="tools"></div>
@@ -2012,11 +2012,16 @@ stages.push({
       '取下固定针',
       '标本已经干透。现在依次取下<b>四枚压条针</b>，纸带才能安全揭掉。',
       '不要碰主针。');
+    this.refreshPins();
+  },
+  refreshPins() {
+    setMeters([{ k: '固定针', v: (this.removed || 0) / 4, t: `${this.removed || 0} / 4` }]);
   },
   update() {
     if (this.phase === 'drying') {
       const k = Math.min(1, (performance.now() - this.t0) / (DRY_SEC * 1000));
       for (const w of Object.values(bf.wings)) w.children[0].material.roughness = 0.46 + k * 0.24;
+      setMeters([{ k: '干燥中', v: k, t: `${Math.round(k * 100)}% · ${Math.max(1, Math.ceil((1 - k) * 10))} 天` }]);
       if (k >= 1) this.beginUnpin();
     }
   },
@@ -2032,6 +2037,7 @@ stages.push({
       p.userData.gone = true;
       sfx.pin();
       this.removed = (this.removed || 0) + 1;
+      this.refreshPins();
       const from = p.position.y;
       tweenObj(p.position, new THREE.Vector3(p.position.x, from + 9, p.position.z), 0.55, 0, () => scene.remove(p));
       if (this.removed >= 4) {
