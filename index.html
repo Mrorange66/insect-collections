@@ -263,7 +263,7 @@
   <div id="top">
     <div class="brand"><b>标本室</b><span>THE SPECIMEN ROOM</span><i class="ver">v9</i></div>
     <div class="species"><b>金凤蝶</b><span class="desc"><i>Papilio machaon</i> · 鳞翅目 凤蝶科 · 体长 32mm</span>
-      <span class="ver">v23</span>
+      <span class="ver">v24</span>
       <button id="btnCabinet" title="标本柜">柜</button>
       <button id="btnReset" title="重新开始">↺</button>
     </div>
@@ -459,25 +459,25 @@ const SPECIES = {
     paint: 'morpho',
     bodyColor: 0x17140f, bodyScale: 1.1,
     mat: {
-      roughness: 0.28, metalness: 0.5, envMapIntensity: 1.9,
-      emissive: 0x0a2f6b, emissiveIntensity: 0.55,
+      roughness: 0.44, metalness: 0.12, envMapIntensity: 1.0,
+      emissive: 0x0b2c66, emissiveIntensity: 0.55,
     },
     paths: {
       fore: [
-        ['M', 0.06, -0.20],
-        ['C', 1.15, -0.80, 2.85, -1.00, 4.02, -0.80],
-        ['C', 4.40, -0.72, 4.50, -0.46, 4.30, -0.27],
-        ['C', 3.70, 0.16, 2.32, 0.60, 0.86, 0.86],
-        ['C', 0.30, 0.94, 0.02, 0.60, 0.00, 0.26],
-        ['C', 0.00, 0.06, 0.03, -0.08, 0.06, -0.20],
+        ['M', 0.06, -0.24],
+        ['C', 0.95, -0.96, 2.45, -1.22, 3.32, -1.03],
+        ['C', 3.80, -0.93, 3.94, -0.58, 3.80, -0.29],
+        ['C', 3.55, 0.26, 2.35, 0.74, 1.00, 0.92],
+        ['C', 0.40, 1.00, 0.02, 0.66, 0.00, 0.28],
+        ['C', 0.00, 0.04, 0.03, -0.12, 0.06, -0.24],
       ],
       hind: [
-        ['M', 0.03, -0.10],
-        ['C', 1.05, -0.46, 2.30, -0.34, 3.00, 0.08],
-        ['C', 3.54, 0.44, 3.74, 0.98, 3.56, 1.42],
-        ['C', 3.40, 1.80, 3.06, 2.00, 2.72, 1.96],
-        ['C', 2.28, 1.90, 1.55, 1.54, 0.94, 1.16],
-        ['C', 0.40, 0.84, 0.02, 0.44, 0.03, -0.10],
+        ['M', 0.03, -0.14],
+        ['C', 1.05, -0.64, 2.35, -0.50, 3.05, -0.02],
+        ['C', 3.66, 0.40, 3.90, 1.05, 3.72, 1.55],
+        ['C', 3.54, 2.06, 3.05, 2.36, 2.58, 2.28],
+        ['C', 2.04, 2.20, 1.30, 1.72, 0.82, 1.24],
+        ['C', 0.34, 0.86, 0.02, 0.40, 0.03, -0.14],
       ],
     },
   },
@@ -520,7 +520,7 @@ function orientUp(geo) {
   n.needsUpdate = true;
 }
 
-function wingGeometry(shape, segs = 30) {  const g = new THREE.ShapeGeometry(shape, segs);
+function wingGeometry(shape, segs = 30, flipU = false) {  const g = new THREE.ShapeGeometry(shape, segs);
   g.rotateX(Math.PI / 2);           // shape (x,y) -> world (x,0,y)
   g.computeBoundingBox();
   const bb = g.boundingBox;
@@ -528,7 +528,9 @@ function wingGeometry(shape, segs = 30) {  const g = new THREE.ShapeGeometry(sha
   const pos = g.attributes.position;
   const uv = new Float32Array(pos.count * 2);
   for (let i = 0; i < pos.count; i++) {
-    uv[i * 2] = (pos.getX(i) - bb.min.x) / W;
+    let u = (pos.getX(i) - bb.min.x) / W;
+    if (flipU) u = 1 - u;           // mirrored wing reads the same texture the right way round
+    uv[i * 2] = u;
     uv[i * 2 + 1] = (pos.getZ(i) - bb.min.z) / H;
   }
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
@@ -537,56 +539,51 @@ function wingGeometry(shape, segs = 30) {  const g = new THREE.ShapeGeometry(sha
 }
 
 /** 大蓝闪蝶 — structural blue: saturated gradient, black base and thick margins */
-function paintMorpho(ctx, path, S, X, Y, kind) {
+function paintMorpho(ctx, path, S, X, Y, kind, pts) {
   const hx = X(0), hy = Y(0);
+  /* radius = distance from the hinge to the farthest outline point, so the
+     gradient always runs base → wing tip no matter what the bounding box is */
+  let R = S * 0.8;
+  for (const p of pts) {
+    const d = Math.hypot(X(p.x) - hx, Y(p.y) - hy);
+    if (d > R) R = d;
+  }
 
   ctx.save();
-  const g = ctx.createLinearGradient(hx, hy, hx + S * 0.95, hy - S * 0.15);
-  g.addColorStop(0, '#0a1c66');
-  g.addColorStop(0.35, '#1a55cf');
-  g.addColorStop(0.7, '#2ea6ee');
-  g.addColorStop(1, '#63dcff');
-  ctx.fillStyle = g;
-  ctx.fill(path);
   ctx.clip(path);
 
-  const rg = ctx.createRadialGradient(hx, hy, S * 0.12, hx, hy, S * 0.95);
-  rg.addColorStop(0, 'rgba(5,9,36,.65)');
-  rg.addColorStop(0.55, 'rgba(10,30,110,.12)');
-  rg.addColorStop(0.84, 'rgba(130,225,255,.30)');
-  rg.addColorStop(1, 'rgba(170,240,255,.08)');
-  ctx.fillStyle = rg; ctx.fillRect(0, 0, S, S);
+  const rg = ctx.createRadialGradient(hx, hy, 4, hx, hy, R);
+  rg.addColorStop(0.00, '#05060f');
+  rg.addColorStop(0.16, '#0a2274');
+  rg.addColorStop(0.38, '#1857c6');
+  rg.addColorStop(0.60, '#2c9ee9');
+  rg.addColorStop(0.80, '#5ed4ff');
+  rg.addColorStop(1.00, '#9af2ff');
+  ctx.fillStyle = rg;
+  ctx.fillRect(0, 0, S, S);
 
-  const bg = ctx.createRadialGradient(hx, hy, 2, hx, hy, S * 0.40);
-  bg.addColorStop(0, 'rgba(3,4,7,.96)');
-  bg.addColorStop(0.6, 'rgba(3,4,7,.5)');
-  bg.addColorStop(1, 'rgba(3,4,7,0)');
-  ctx.fillStyle = bg; ctx.fillRect(0, 0, S, S);
-
-  ctx.strokeStyle = 'rgba(4,6,14,.7)';
+  ctx.strokeStyle = 'rgba(4,6,14,.55)';
   ctx.lineCap = 'round';
   const vn = kind === 'fore' ? 8 : 7;
   for (let i = 0; i < vn; i++) {
     const t = i / (vn - 1);
-    const ang = -0.8 + t * 1.65;
-    const len = S * 1.15;
-    ctx.lineWidth = 5;
+    const ang = -0.85 + t * 1.7;
+    ctx.lineWidth = 4.5;
     ctx.beginPath();
     ctx.moveTo(hx, hy);
     ctx.quadraticCurveTo(
-      hx + Math.cos(ang - 0.14) * len * 0.5, hy + Math.sin(ang - 0.14) * len * 0.5,
-      hx + Math.cos(ang) * len, hy + Math.sin(ang) * len
+      hx + Math.cos(ang - 0.14) * R * 0.5, hy + Math.sin(ang - 0.14) * R * 0.5,
+      hx + Math.cos(ang) * R * 1.05, hy + Math.sin(ang) * R * 1.05
     );
     ctx.stroke();
   }
 
-  // iridescent sheen streaks
   ctx.globalCompositeOperation = 'lighter';
   for (let i = 0; i < 5; i++) {
     const y0 = hy - 90 + i * 48;
     const gg = ctx.createLinearGradient(hx, y0, hx + S * 0.85, y0 - 46);
     gg.addColorStop(0, 'rgba(120,220,255,0)');
-    gg.addColorStop(0.5, 'rgba(170,240,255,.11)');
+    gg.addColorStop(0.5, 'rgba(170,240,255,.12)');
     gg.addColorStop(1, 'rgba(120,220,255,0)');
     ctx.fillStyle = gg;
     ctx.fillRect(0, y0, S, 26);
@@ -594,19 +591,22 @@ function paintMorpho(ctx, path, S, X, Y, kind) {
   ctx.globalCompositeOperation = 'source-over';
   ctx.restore();
 
-  // thick black margin hugging the outline
   ctx.save();
   ctx.lineJoin = 'round';
-  ctx.strokeStyle = '#06060a';
-  ctx.lineWidth = S * 0.075;
+  ctx.strokeStyle = '#050508';
+  ctx.lineWidth = S * 0.085;
   ctx.stroke(path);
-  ctx.lineWidth = S * 0.028;
+  ctx.lineWidth = S * 0.03;
   ctx.stroke(path);
   ctx.restore();
 }
 
+/** pixel-art wing textures: low resolution + nearest sampling */
+let PIXEL = false;
+function setPixelMode(v) { PIXEL = !!v; }
+
 function wingTexture(spec, kind, bb, pts) {
-  const S = 512;
+  const S = PIXEL ? 96 : 512;
   const W = bb.max.x - bb.min.x, H = bb.max.z - bb.min.z;
   const X = (x) => (x - bb.min.x) / W * S;
   const Y = (z) => (bb.max.z - z) / H * S;
@@ -621,7 +621,7 @@ function wingTexture(spec, kind, bb, pts) {
     }
     path.closePath();
 
-    if (spec.paint === 'morpho') { paintMorpho(ctx, path, S, X, Y, kind); return; }
+    if (spec.paint === 'morpho') { paintMorpho(ctx, path, S, X, Y, kind, pts); return; }
 
     ctx.save();
     ctx.fillStyle = '#100c08'; ctx.fill(path);
@@ -697,6 +697,11 @@ function wingTexture(spec, kind, bb, pts) {
     ctx.restore();
   });
   tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+  if (PIXEL) {
+    tex.magFilter = THREE.NearestFilter;
+    tex.minFilter = THREE.NearestFilter;
+    tex.generateMipmaps = false;
+  }
   return tex;
 }
 
@@ -793,12 +798,19 @@ function createButterfly(speciesKey = 'machaon') {
     { key: 'hl', kind: 'hind', side: -1, hinge: [-0.38, 0.26, 0.02] },
   ];
   const wings = {};
+  /* one texture per wing kind, taken from the RIGHT wing and reused mirrored on
+     the left — otherwise the two sides get independently painted and never match */
+  const texCache = {};
   for (const d of wingDefs) {
+    if (!texCache[d.kind]) {
+      const rightShape = wingShape(spec, d.kind, 1);
+      const { bb: bbR } = wingGeometry(rightShape);
+      texCache[d.kind] = wingTexture(spec, d.kind, bbR, rightShape.getPoints(54));
+    }
     const shape = wingShape(spec, d.kind, d.side);
-    const { geo, bb } = wingGeometry(shape);
-    const pts = shape.getPoints(54);
+    const { geo } = wingGeometry(shape, 30, d.side < 0);
     const mat = new THREE.MeshStandardMaterial({
-      map: wingTexture(spec, d.kind, bb, pts),
+      map: texCache[d.kind],
       side: THREE.DoubleSide,
       ...spec.mat,
     });
@@ -1315,6 +1327,7 @@ box.position.set(0, 0, 13.2);
 box.visible = false;
 scene.add(box);
 
+if (QS.has('px')) setPixelMode(true);
 const bf = createButterfly(QS.get('sp') === 'morpho' ? 'morpho' : 'machaon');
 const SPEC = bf.root.userData.spec;
 {
