@@ -73,6 +73,8 @@
   .cabHead button{margin-left:auto;pointer-events:auto;cursor:pointer;background:none;border:none;
     color:var(--dim);font-size:22px;line-height:1;padding:0 4px}
   .cabHead button:hover{color:var(--paper)}
+  #cabAgain{margin-left:0;border:1px solid rgba(200,162,74,.5)!important;background:rgba(200,162,74,.12)!important;
+    color:var(--brass)!important;font-size:11px!important;letter-spacing:.16em;padding:7px 12px!important}
   #cabGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;
     padding:16px 20px 20px;overflow-y:auto}
   .cabItem{border:1px solid var(--line);background:#0b0c0e;position:relative;overflow:hidden}
@@ -181,9 +183,10 @@
     #top{padding:10px 14px}
     .brand b{font-size:14px;letter-spacing:.3em}
     .brand span{display:none}
-    .species{font-size:8.5px;letter-spacing:.04em}
+    .species{font-size:8.5px;letter-spacing:.04em;display:flex;align-items:center;gap:6px;justify-content:flex-end}
     .species b{font-size:12px;letter-spacing:.1em;margin-bottom:2px}
     .species i{font-size:9px}
+    .species .desc{display:none}
 
     #panel{left:8px;right:8px;top:48px;width:auto;padding:12px 14px 12px;
       max-height:25vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
@@ -241,8 +244,8 @@
 <div id="hud">
   <div id="top">
     <div class="brand"><b>标本室</b><span>THE SPECIMEN ROOM</span><i class="ver">v9</i></div>
-    <div class="species"><b>金凤蝶</b><i>Papilio machaon</i> · 鳞翅目 凤蝶科 · 体长 32mm
-      <span class="ver">v20</span>
+    <div class="species"><b>金凤蝶</b><span class="desc"><i>Papilio machaon</i> · 鳞翅目 凤蝶科 · 体长 32mm</span>
+      <span class="ver">v21</span>
       <button id="btnCabinet" title="标本柜">柜</button>
       <button id="btnReset" title="重新开始">↺</button>
     </div>
@@ -279,6 +282,7 @@
   <div class="cab">
     <div class="cabHead">
       <b>标本柜</b><span id="cabCount">0 号标本</span>
+      <button id="cabAgain">＋ 再做一只</button>
       <button id="cabClose" title="关闭">×</button>
     </div>
     <div id="cabGrid"></div>
@@ -2397,6 +2401,7 @@ $('btnReset').onclick = () => {
 };
 $('btnClose').onclick = () => { $('card').classList.remove('show'); openCabinet(); };
 $('btnCabinet').onclick = () => { unlock(); sfx.ui(); openCabinet(); };
+$('cabAgain').onclick = () => { clearProgress(); location.reload(); };
 $('cabClose').onclick = closeCabinet;
 $('cabinet').addEventListener('click', (e) => { if (e.target.id === 'cabinet') closeCabinet(); });
 
