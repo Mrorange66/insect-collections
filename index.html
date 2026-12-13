@@ -154,7 +154,7 @@
     .species i{font-size:9px}
 
     #panel{left:8px;right:8px;top:48px;width:auto;padding:12px 14px 12px;
-      max-height:27vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+      max-height:25vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
     .kicker{font-size:8.5px;letter-spacing:.26em;margin-bottom:7px}
     #stepTitle{font-size:17px;margin-bottom:6px;letter-spacing:.06em}
     #stepDesc{font-size:11.5px;line-height:1.75}
@@ -210,7 +210,7 @@
   <div id="top">
     <div class="brand"><b>标本室</b><span>THE SPECIMEN ROOM</span><i class="ver">v9</i></div>
     <div class="species"><b>金凤蝶</b><i>Papilio machaon</i> · 鳞翅目 凤蝶科 · 体长 32mm
-      <span class="ver">v17</span>
+      <span class="ver">v18</span>
       <button id="btnReset" title="重新开始">↺</button>
     </div>
   </div>
@@ -1218,7 +1218,9 @@ function updateCamera(dt) {
   camera.lookAt(cam.tgt);
   /* keep the subject clear of the HUD: panel on the left (desktop) or on top (phone) */
   const shiftX = phone ? 0 : Math.round(W * 0.082);
-  const shiftY = phone ? -Math.round(H * 0.06) : 0;
+  /* on a phone the subject sits between the top panel and the button bar:
+     lift it so the wings never run under those buttons */
+  const shiftY = phone ? Math.round(H * 0.06) : 0;
   camera.setViewOffset(W, H, -shiftX, shiftY, W, H);
   camera.updateProjectionMatrix();
 }
