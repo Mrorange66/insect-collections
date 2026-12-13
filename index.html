@@ -210,7 +210,7 @@
   <div id="top">
     <div class="brand"><b>标本室</b><span>THE SPECIMEN ROOM</span><i class="ver">v9</i></div>
     <div class="species"><b>金凤蝶</b><i>Papilio machaon</i> · 鳞翅目 凤蝶科 · 体长 32mm
-      <span class="ver">v18</span>
+      <span class="ver">v19</span>
       <button id="btnReset" title="重新开始">↺</button>
     </div>
   </div>
@@ -1436,6 +1436,7 @@ stages.push({
         '等待期间，标本是<b>不可触碰</b>的。');
       return true;
     }
+    if (this.done === 'out') return true;   // already leaving: never re-trigger
     if (this.inJar && this.done) {
       sfx.paper();
       tweenObj(bf.root.position, new THREE.Vector3(0, 2.2, 0), 0.55, 0.05);
@@ -2206,6 +2207,12 @@ function updateTweens(dt) {
 let cur = null;
 let stageIndex = 0;
 
+/* a stage change runs a camera fly-through; taps during it used to abort the
+   tween and leave the game half-way, so input is ignored for a moment */
+let inputLockUntil = 0;
+function lockInput(ms) { inputLockUntil = performance.now() + ms; }
+function inputLocked() { return performance.now() < inputLockUntil; }
+
 /* ── save: a reload (or pull-to-refresh) must never lose progress ── */
 const SAVE_KEY = 'specimen-room:v2';
 function saveProgress() {
@@ -2255,6 +2262,7 @@ function go(n) {
   cur = stages[n];
   canvas.style.cursor = 'default';
   cur.enter();
+  lockInput(FASTTEST ? 120 : 1250);   // let the fly-through finish before accepting taps
   saveProgress();
 }
 
@@ -2313,6 +2321,7 @@ function onDown(ev) {
   window.__downs = (window.__downs || 0) + 1;
   unlock();
   if (!cur) return;
+  if (inputLocked()) return;          // mid-transition: swallow the tap
   /* drop stale pointers (a lost pointerup used to freeze the whole game) */
   const now = performance.now();
   for (const [id, p] of pointers) {
@@ -2360,6 +2369,7 @@ function onMove(ev) {
   }
 
   if (drag && drag.kind === 'orbit') {
+    if (inputLocked()) return;        // keep the fly-through playing
     const dx = ev.clientX - drag.x, dy = ev.clientY - drag.y;
     drag.x = ev.clientX; drag.y = ev.clientY;
     tween = null;
@@ -2615,6 +2625,7 @@ if (QS.has('auto')) {
     await until(() => stages[0].done === true, 14000);
     clickAt(new THREE.Vector3(-11.8, 4.2, 8.2));
     log('relax', await until(() => G.stage === 1, 7000));
+    await wait(450);
 
     /* 2 选针 */
     clickAt(new THREE.Vector3(9.8, 3.9, -8.6));
@@ -2704,6 +2715,7 @@ if (QS.has('auto')) {
 
     /* 9 贴签 */
     await until(() => G.stage === 8, 5000);
+    await wait(350);
     const [l1, l2] = labelTray.userData.labels;
     const p1 = new THREE.Vector3(); l1.getWorldPosition(p1);
     const p2 = new THREE.Vector3(); l2.getWorldPosition(p2);
